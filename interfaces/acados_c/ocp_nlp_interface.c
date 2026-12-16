@@ -8,6 +8,7 @@
 
 
 #include "acados_c/ocp_nlp_interface.h"
+#include "acados_c/ocp_nlp_interface_sizing.h"
 
 // external
 #include <assert.h>
@@ -55,13 +56,7 @@
 
 static acados_size_t ocp_nlp_plan_calculate_size(int N)
 {
-    // N - number of shooting nodes
-    acados_size_t bytes = sizeof(ocp_nlp_plan_t);
-    bytes += N * sizeof(sim_solver_plan_t);
-    bytes += (N + 1) * sizeof(ocp_nlp_cost_t);
-    bytes += N * sizeof(ocp_nlp_dynamics_t);
-    bytes += (N+1) * sizeof(ocp_nlp_constraints_t);
-    return bytes;
+    return ocp_nlp_plan_calculate_size_self(N);
 }
 
 

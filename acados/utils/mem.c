@@ -17,6 +17,7 @@
 #include "blasfeo_d_aux_ext_dep.h"
 // acados
 #include "acados/utils/mem.h"
+#include "acados/utils/mem_sizing.h"
 
 
 // #define _USE_VALGRIND_  // uncomment to bypass assignment and do new memory allocation instead
@@ -37,10 +38,7 @@ int acados_get_pointer_size()
 
 void make_int_multiple_of(acados_size_t num, acados_size_t *size)
 {
-    // avoid changes for num < 2
-    if(num>1)
-    // round integer size up to next multiple of num;
-    *size = (*size + num - 1) / num * num;
+    acados_make_int_multiple_of(num, size);
 }
 
 

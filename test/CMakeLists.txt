@@ -13,6 +13,7 @@ find_package(Eigen3)
 include_directories(SYSTEM ${EIGEN3_INCLUDE_DIR})
 
 # add_subdirectory(ocp_nlp)
+add_subdirectory(constexpr_sizing)
 add_subdirectory(ocp_qp)
 add_subdirectory(sim)
 

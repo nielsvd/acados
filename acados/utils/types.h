@@ -25,6 +25,15 @@
   #endif
 #endif
 
+/* C++14 constexpr / C99 static inline specifier for header-defined sizing helpers */
+#ifndef ACADOS_CONSTEXPR
+  #if defined(__cplusplus) && (__cplusplus >= 201402L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201402L))
+    #define ACADOS_CONSTEXPR static inline constexpr
+  #else
+    #define ACADOS_CONSTEXPR static inline
+  #endif
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
