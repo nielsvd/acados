@@ -27,6 +27,7 @@
 
 // acados
 #include "acados/ocp_qp/ocp_qp_common.h"
+#include "acados/ocp_qp/ocp_qp_common_sizing.h"
 #include "acados/utils/types.h"
 #include "acados/utils/mem.h"
 
@@ -87,15 +88,7 @@ ocp_qp_xcond_config *ocp_qp_condensing_config_assign(void *raw_memory)
 
 acados_size_t ocp_qp_dims_calculate_size(int N)
 {
-    acados_size_t size = sizeof(ocp_qp_dims);
-
-    size += d_ocp_qp_dim_memsize(N);
-    size += sizeof(qp_dims_info);
-    make_int_multiple_of(8, &size);
-
-    size += 8;
-
-    return size;
+    return ocp_qp_dims_calculate_size_self(N);
 }
 
 
@@ -201,22 +194,10 @@ static void ocp_qp_in_set_sparsity_pattern_to_ones(ocp_qp_in *pattern)
 
 acados_size_t ocp_qp_in_calculate_size(ocp_qp_dims *dims)
 {
-    acados_size_t size = sizeof(ocp_qp_in);
-    size += d_ocp_qp_memsize(dims);
     // dims without qp_dims_info (misc == NULL) have no sparsity pattern
     qp_dims_info *info = (qp_dims_info *) dims->misc;
-    if (info != NULL && info->with_sparsity)
-    {
-        size += sizeof(qp_in_info);
-        size += sizeof(ocp_qp_in);
-        size += d_ocp_qp_memsize(dims);
-    }
-    size += ocp_qp_dims_calculate_size(dims->N);  // TODO(all): remove !!!
-    size += 2*8; // aligns
-
-    make_int_multiple_of(8, &size);
-
-    return size;
+    int with_sparsity = (info != NULL && info->with_sparsity) ? 1 : 0;
+    return ocp_qp_in_calculate_size_self(dims, with_sparsity);
 }
 
 
@@ -517,15 +498,7 @@ void ocp_qp_in_dump_to_json(ocp_qp_in *qp_in, const char *filename)
 
 acados_size_t ocp_qp_out_calculate_size(ocp_qp_dims *dims)
 {
-    acados_size_t size = sizeof(ocp_qp_out);
-    size += d_ocp_qp_sol_memsize(dims);
-    size += ocp_qp_dims_calculate_size(dims->N);  // TODO(all): remove !!!
-    size += sizeof(qp_info); // TODO move to memory !!!
-
-    size += 2*8; // align
-    make_int_multiple_of(8, &size);
-
-    return size;
+    return ocp_qp_out_calculate_size_self(dims);
 }
 
 
@@ -583,9 +556,7 @@ double ocp_qp_out_compute_primal_nrm_inf(ocp_qp_out* qp_out)
 
 acados_size_t ocp_qp_seed_calculate_size(ocp_qp_dims *dims)
 {
-    acados_size_t size = sizeof(ocp_qp_seed);
-    size += d_ocp_qp_seed_memsize(dims);
-    return size;
+    return ocp_qp_seed_calculate_size_self(dims);
 }
 
 
@@ -805,9 +776,7 @@ void ocp_qp_out_add(double alpha, ocp_qp_out* x, ocp_qp_out* y)
 
 acados_size_t ocp_qp_res_calculate_size(ocp_qp_dims *dims)
 {
-    acados_size_t size = sizeof(ocp_qp_res);
-    size += d_ocp_qp_res_memsize(dims);
-    return size;
+    return ocp_qp_res_calculate_size_self(dims);
 }
 
 
@@ -831,9 +800,7 @@ ocp_qp_res *ocp_qp_res_assign(ocp_qp_dims *dims, void *raw_memory)
 
 acados_size_t ocp_qp_res_workspace_calculate_size(ocp_qp_dims *dims)
 {
-    acados_size_t size = sizeof(ocp_qp_res_ws);
-    size += d_ocp_qp_res_ws_memsize(dims);
-    return size;
+    return ocp_qp_res_workspace_calculate_size_self(dims);
 }
 
 

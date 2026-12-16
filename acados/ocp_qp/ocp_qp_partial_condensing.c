@@ -14,6 +14,7 @@
 // acados
 #include "acados/ocp_qp/ocp_qp_common.h"
 #include "acados/ocp_qp/ocp_qp_partial_condensing.h"
+#include "acados/ocp_qp/ocp_qp_partial_condensing_sizing.h"
 #include "acados/utils/mem.h"
 #include "hpipm/include/hpipm_d_ocp_qp_red.h"
 // hpipm
@@ -327,76 +328,22 @@ acados_size_t ocp_qp_partial_condensing_memory_calculate_size(void *dims_, void 
     ocp_qp_partial_condensing_opts *opts = opts_;
     ocp_qp_partial_condensing_dims *dims = dims_;
 
-    // populate dimensions of reduced qp
-    d_ocp_qp_dim_reduce_eq_dof(dims->orig_dims, dims->red_dims);
-    ((qp_dims_info *) dims->red_dims->misc)->with_sparsity = ((qp_dims_info *) dims->orig_dims->misc)->with_sparsity;
-
-    // populate dimensions from options: N2, block_size
-    dims->pcond_dims->N = opts->N2;
-    if (opts->block_size_was_set)
+    if (ocp_qp_partial_condensing_compute_dims(dims, opts) != 0)
     {
-        for (int i=0; i<opts->N2+1; i++)
-        {
-            dims->block_size[i] = opts->block_size[i];
-        }
-        // check consistency N and sum(block_size)
         int tmp_sum = 0;
         for (int i = 0; i<opts->N2+1; i++)
         {
             tmp_sum += dims->block_size[i];
         }
-        if (tmp_sum != dims->orig_dims->N)
-        {
-            printf("partial condensing: sum of block_size should match N, got %d != N = %d\n", tmp_sum, dims->orig_dims->N);
-            exit(1);
-        }
-    }
-    else
-    {
-        d_part_cond_qp_compute_block_size(dims->red_dims->N, opts->N2, dims->block_size);
+        printf("partial condensing: sum of block_size should match N, got %d != N = %d\n", tmp_sum, dims->orig_dims->N);
+        exit(1);
     }
 
-    // printf("using block_size:\n");
-    // tmp_sum = 0;
-    // for (int i = 0; i<opts->N2+1; i++)
-    // {
-    //     tmp_sum += dims->block_size[i];
-    //     printf("%d\t", dims->block_size[i]);
-    // }
-    // printf("\ntotal %d\n", tmp_sum);
+    int with_sparsity = ((qp_dims_info *) dims->orig_dims->misc)->with_sparsity;
+    ((qp_dims_info *) dims->red_dims->misc)->with_sparsity = with_sparsity;
+    ((qp_dims_info *) dims->pcond_dims->misc)->with_sparsity = with_sparsity;
 
-    d_part_cond_qp_compute_dim(dims->red_dims, dims->block_size, dims->pcond_dims);
-    ((qp_dims_info *) dims->pcond_dims->misc)->with_sparsity = ((qp_dims_info *) dims->red_dims->misc)->with_sparsity;
-
-    // printf("\n\ndimensions of partially condensed QP:\n");
-    // print_ocp_qp_dims(dims->pcond_dims);
-
-    // printf("\n\ndimensions of original QP:\n");
-    // print_ocp_qp_dims(dims->orig_dims);
-
-    acados_size_t size = 0;
-
-    size += sizeof(ocp_qp_partial_condensing_memory);
-
-    size += ocp_qp_in_calculate_size(dims->pcond_dims);
-    size += ocp_qp_out_calculate_size(dims->pcond_dims);
-    size += ocp_qp_seed_calculate_size(dims->pcond_dims);
-
-    size += ocp_qp_in_calculate_size(dims->red_dims);
-    size += ocp_qp_out_calculate_size(dims->red_dims);
-    size += ocp_qp_seed_calculate_size(dims->red_dims);
-
-    // hpipm_pcond_work
-    size += sizeof(struct d_part_cond_qp_ws);
-    size += d_part_cond_qp_ws_memsize(dims->red_dims, dims->block_size, dims->pcond_dims, opts->hpipm_pcond_opts);
-
-    size += sizeof(struct d_ocp_qp_reduce_eq_dof_ws);
-    size += d_ocp_qp_reduce_eq_dof_ws_memsize(dims->orig_dims);
-
-    size += 3*8;  // aligns
-    make_int_multiple_of(8, &size);
-
-    return size;
+    return ocp_qp_partial_condensing_memory_calculate_size_self(dims, opts, with_sparsity);
 }
 
 
